@@ -11,7 +11,7 @@
   </script>
   <style>
     [hidden] { display:none !important }
-    body { margin:0; background:#f5f9f7; color:#203d40; font:1.04rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
+    body { margin:0; background:#f6faf9; color:#203d40; font:1.04rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
     main, header div { max-width:56rem; margin:auto; padding:1.25rem }
     header { background:#286562; color:white }
     header div, nav, strong { display:flex; align-items:center; gap:1rem; flex-wrap:wrap }
@@ -43,7 +43,7 @@
       #results div { display:block }
       #results dd { text-align:left }
     }
-    header { background:#dcefe9; color:#214e4c }
+    header { background:#dcefe8; color:#214e4c }
     header svg { stroke:currentColor }
     header circle { fill:currentColor }
     #signed-out,.welcome { background:linear-gradient(115deg,#e3f3ec,#e8effb 65%,#f5ecf8); border-radius:1rem; padding:1.4rem }
@@ -55,7 +55,7 @@
     button[type=submit],.welcome a { background:#286562; color:white; border-radius:.6rem; padding:.7rem 1rem; display:inline-block; text-decoration:none }
     :is(button,.welcome a):hover { background:#174947; color:white }
     :is(input,select,button,.welcome a):focus-visible { outline:3px solid #514984; outline-offset:3px }
-    #checkin { background:#edeefa; border-radius:1rem; padding:1.25rem; margin-top:1.5rem }
+    #checkin { background:#edf1fb; border-radius:1rem; padding:1.25rem; margin-top:1.5rem }
     #checkin h2 { margin:0 }
     #fields,#answers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:1rem; margin:1rem 0 }
     #answers { padding:1rem }
@@ -78,6 +78,20 @@
     summary { cursor:pointer; padding:.8rem 0; font-weight:600 }
     details label { display:block; margin:.8rem 0 }
     #make { background:#286562;color:white }
+    #results { grid-template-columns:1fr; gap:0; overflow:hidden; border:1px solid #d5e4df }
+    #results div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); align-items:center; border:0; border-radius:0; gap:.6rem }
+    #results dt { margin:0 }
+    #results dd { text-align:end; font-size:1.08rem }
+    #fields details,#choices { background:white; padding:.3rem 1rem; border:1px solid #cedfdc; border-radius:.8rem; min-width:0; margin:0 }
+    #choices { margin:1rem 0 }
+    #choices label { display:flex; gap:.7rem; padding:.65rem 0; align-items:start; cursor:pointer }
+    #choices input { flex:none; width:1.25rem; height:1.25rem; margin:.2rem 0; accent-color:#286562 }
+    #choices span { min-width:0; font-weight:400 }
+    #choices b { display:block }
+    #fields textarea { display:block; width:100%; box-sizing:border-box; border:1px solid #799a95; border-radius:.6rem; padding:.7rem; color:inherit; font:400 1rem/1.5 system-ui; resize:vertical }
+    #fields textarea:focus-visible { outline:3px solid #514984 }
+    #answers dd,#choices span,#summary dd { white-space:pre-line }
+    @media(max-width:25rem) { #results div { display:block } #results dd { text-align:left } }
   </style>
 </head>
 <body>
@@ -104,7 +118,7 @@
     <section id="record" aria-label="Patient record" hidden>
       <div class="welcome">
         <b id="hello">Welcome back!</b>
-        <p>What would make your day a little easier? Choose a goal and check in on your progress at your own pace.</p>
+        <p>Start with one activity you’d like to make easier. You can add details at your own pace and choose what to share with your therapist.</p>
         <a href="#checkin">My therapy check-in</a>
         <a href="#recent">View results</a>
       </div>
@@ -143,6 +157,7 @@
         <p>Start with what matters most. Skip any question. Save to review your answers and create a private sharing link. Sign-out clears this tab. No answers are added to your medical record.</p>
         <dl id="answers" hidden></dl>
         <button id="edit" type="button" hidden>Edit my answers</button>
+        <a id="review" hidden href="#sharing">Review &amp; share my profile</a>
         <form id="notes" autocomplete="off">
           <div id="fields"></div>
           <button type="submit">Save in this tab</button>
@@ -156,8 +171,9 @@
     <footer id="sharing" hidden>
       <div>
         <h2>Share with my therapist</h2>
-        <p>Review your saved answers above. Your summary includes all those answers, the creation date and the name shown below. It excludes your medical chart.</p>
+        <p>Choose which answers to include. Your encrypted copy also includes the name below and the creation date. Your chart stays private.</p>
         <label>Name or initials to share<input id="alias" maxlength="65" autocomplete="off"></label>
+        <fieldset id="choices"><legend>Answers to share</legend></fieldset>
         <p>Anyone with both the link and key can open this copy. It cannot be revoked or updated after sharing. Use sandbox information only.</p>
         <button id="make">Create my QR code</button>
         <section id="output" hidden>
@@ -450,10 +466,34 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       el("sharing").hidden = false;
       el("alias").value = el("patient-name").textContent === missing ? "" : el("patient-name").textContent.slice(0,65);
       el("alias").oninput = resetShare;
+      // Show the exact saved answers for review. Only the therapy goal starts selected.
+      const choices = el("choices");
+      choices.replaceChildren(choices.querySelector("legend"));
+      for (const [field, value] of Object.entries(saved)) {
+        if (!value) continue;
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.value = field;
+        box.checked = field === "My therapy goal";
+        const text = document.createElement("span");
+        const title = document.createElement("b");
+        title.textContent = field;
+        text.append(title, value);
+        label.append(box, text);
+        choices.append(label);
+      }
+      choices.onchange = resetShare;
 
       // Encrypt this snapshot locally. Only ciphertext and a random nonce enter the URL.
       el("make").onclick = async function makeQR() {
         resetShare();
+        const selected = {};
+        for (const box of choices.querySelectorAll("input:checked")) selected[box.value] = saved[box.value];
+        if (!Object.keys(selected).length) {
+          el("copied").textContent = "Choose at least one answer to share.";
+          return;
+        }
         const version = revision;
         const name = el("alias").value.trim();
         if (!name) { el("copied").textContent = "Enter a name or initials first."; return; }
@@ -461,7 +501,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           const bytes = crypto.getRandomValues(new Uint8Array(16));
           const iv = crypto.getRandomValues(new Uint8Array(12));
           const key = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt"]);
-          const data = JSON.stringify({Name:name, Created:new Date().toISOString(), ...saved});
+          const data = JSON.stringify({Name:name, Created:new Date().toISOString(), ...selected});
           const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(data));
           if (version !== revision) return;
           const url = new URL("./",location.href).href + "#visit=" + encode(iv) + "." + encode(new Uint8Array(cipher));
@@ -587,6 +627,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         "Support or equipment I need": "Describe any extra help",
         "Diagnosis as explained to me": "Optional description",
         "Falls or safety concerns": "What has changed?",
+        "Medical devices I use": "List any orthotics, prosthetics, braces, heart monitors or other devices.",
+        "How I use my equipment": "For example, a cane indoors and a walker outside.",
+        "Medications I take": "Names, doses and timing, if known. Include any side effects you want to discuss.",
+        "Other ways I manage pain": "For example, heat, cold, stretches or rest. What helps and for how long?",
+        "Changes that help me day to day": "For example, a shower seat, grab bars, work breaks or help getting dressed.",
         "Changes since my last visit": ["First visit", "Improved", "About the same", "Worse", "Unsure"]
       };
       Object.assign(fields, {
@@ -601,12 +646,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       } catch {
         feedback.textContent = "Previous answers could not be loaded.";
       }
+      const sections = {
+        "Daily activities": "Daily life, assistance & preferred language",
+        "Medical devices I use": "Devices, medications & pain relief",
+        "Measurement date": "My measurements"
+      };
+      const longerAnswers = new Set(["Medical devices I use", "How I use my equipment",
+        "Medications I take", "Other ways I manage pain", "Changes that help me day to day"]);
       let group = document.getElementById("fields");
       for (const [name, options] of Object.entries(fields)) {
-        if (!clinician && ["Daily activities", "Measurement date"].includes(name)) {
+        if (!clinician && sections[name]) {
           group = document.createElement("details");
           const title = document.createElement("summary");
-          title.textContent = name === "Daily activities" ? "Daily life, support & communication" : "My measurements";
+          title.textContent = sections[name];
           group.append(title);
           document.getElementById("fields").append(group);
         }
@@ -617,7 +669,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         const label = document.createElement("label");
         label.textContent = name;
-        const control = document.createElement(Array.isArray(options) ? "select" : "input");
+        const control = document.createElement(Array.isArray(options) ? "select" : longerAnswers.has(name) ? "textarea" : "input");
         control.name = name;
         if (Array.isArray(options)) {
           control.add(new Option("Choose an answer", ""));
@@ -629,6 +681,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             control.step = "any";
           } else if (options === "date") control.type = "date";
           else control.placeholder = options;
+          if (longerAnswers.has(name)) control.rows = 3;
           control.maxLength = 250;
         }
         control.value = saved[name] || "";
@@ -653,6 +706,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         form.hidden = answers.childElementCount > 0;
         answers.hidden = edit.hidden = !form.hidden;
         if (!clinician && form.hidden) prepareShare(saved);
+        el("review").hidden = clinician || !form.hidden;
       }
 
       // Read the form and save to this tab only. No FHIR update is made.
@@ -675,6 +729,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // Reopen the current choices so the patient can change an outcome.
       function editAnswers() {
         resetShare();
+        el("review").hidden = true;
         document.getElementById("sharing").hidden = true;
         form.hidden = false;
         answers.hidden = edit.hidden = true;
