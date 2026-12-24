@@ -58,6 +58,15 @@
     label { min-width:0; font-weight:600 }
     input,select { width:100%; margin-top:.35rem; font-weight:400 }
     #feedback:empty { margin:0 }
+    footer { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; padding:1.2rem; margin-top:2rem; background:#e1f0ed; border-radius:1rem }
+    footer div { flex:1 1 20rem; min-width:0 }
+    footer h2 { margin:0 }
+    footer button { margin-top:.75rem }
+    #results,#therapy { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.8rem; background:none; border:none; padding:0; box-shadow:none }
+    #results div,#therapy div { display:block; background:white; border:1px solid #d5e4df; border-radius:1rem; padding:1rem }
+    #results dd { text-align:left; font-size:1.2rem }
+    #results dt,#therapy dt { color:#285654; font-weight:600; margin-bottom:.35rem }
+    #fields h3 { grid-column:1/-1; margin: .5rem 0 0; font-size:1.1rem }
   </style>
 </head>
 <body>
@@ -96,6 +105,7 @@
         <div><dt>Language</dt><dd id="language"></dd></div>
       </dl>
       <h2 id="recent">Recent results</h2>
+      <p>Latest measurements from your record. Add your own readings in the check-in below.</p>
       <dl id="results" hidden>
         <div><dt>Height</dt><dd id="height"></dd></div>
         <div><dt>Blood pressure</dt><dd id="pressure"></dd></div>
@@ -104,19 +114,8 @@
         <div><dt>Weight</dt><dd id="weight"></dd></div>
       </dl>
       <p id="result-status" role="status"></p>
-      <section id="checkin" aria-labelledby="check-title" tabindex="-1">
-        <h2 id="check-title">My therapy check-in</h2>
-        <p>Optional personal notes for this tab. Saved answers clear when you sign out and are never sent to your clinic or added to your medical record.</p>
-        <dl id="answers" hidden></dl>
-        <button id="edit" type="button" hidden>Edit my answers</button>
-        <form id="notes" autocomplete="off">
-          <div id="fields"></div>
-          <button type="submit">Save in this tab</button>
-          <button type="button" id="clear">Clear answers</button>
-        </form>
-        <p role="status" id="feedback"></p>
-      </section>
-      <h2>Therapy &amp; support from my record</h2>
+      <h2>Therapy goals &amp; daily support</h2>
+      <p>These details come from your record. Use the check-in below to describe any changes.</p>
       <dl id="therapy">
         <div><dt>Occupation</dt><dd id="occupation">Loading…</dd></div>
         <div><dt>Diagnosis</dt><dd id="diagnosis">Loading…</dd></div>
@@ -127,8 +126,32 @@
         <div><dt>Therapy goals</dt><dd id="goals">Loading…</dd></div>
       </dl>
       <p id="therapy-status" role="status"></p>
+      <p id="access"></p>
+      <section id="checkin" hidden aria-labelledby="check-title" tabindex="-1">
+        <h2 id="check-title">Patient only · My check-in</h2>
+        <p>Optional personal notes for this tab. Saved answers clear when you sign out and are never sent to your clinic or added to your medical record.</p>
+        <dl id="answers" hidden></dl>
+        <button id="edit" type="button" hidden>Edit my answers</button>
+        <form id="notes" autocomplete="off">
+          <div id="fields"></div>
+          <button type="submit">Save in this tab</button>
+          <button type="button" id="clear">Clear answers</button>
+        </form>
+        <p role="status" id="feedback"></p>
+      </section>
+
     </section>
     <p id="message" role="status">Loading your record…</p>
+    <footer>
+      <img width="148" height="148" alt="QR code for The Therapy Bay sign-in page" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABq0lEQVR4nO2ZzW4EMQiD7Wrf/5W/HoDMz7bVHqoJB9hLBllaCwExwegD+/oENKhBDWpQj6JekuQ4I8lIFrI4ebuy3xQvIUmuwCEJH96+7LehbEsywoofy7uTV3OUZQnhKsYmvNqiELYzcI14tUFF/9JSrdGzMsGWtyv7XfGqZML4KMYjxbqy3xSv00xkua7Fk7cr++dRDtFlSSLlF+lN3xZeXVHOLLKETH0eSsyjV99QluFoV5YEmVps5NUWFaXnkPhRjEZQsqI3+ydR2e9tYUU5xigU2eXpX1eLeRthYxHREjlLTv+6W6oH5OsQxHFnbuHVG4VN1iBC5C0JTP+6Wul7lt7CLOnlya+bpV6tcjyevLKPMf3rFxSuS1GIpVxHf/2Iol4IQ+o7u9j0r5u91smRVIY1UC712pX9vvkxP3yMRZwm7q7sd+nVOFPtPYKWxz28uqIu+yETm46Yvhl9/27Zv1zbR8fqsYrRcz/+hULI5Joo1P3sHy/2un27Xr3O6+227LfFq6LkeKsg31tHf93tsh8yKfNdrX7ev2520V+P/OOgBjWoQf0P6hvYi7NVJbZtmwAAAABJRU5ErkJggg==">
+      <div>
+        <h2>Open The Therapy Bay</h2>
+        <p>Scan or copy this public link. It contains no patient information or sign-in credentials.</p>
+        <label>App link<input id="link" readonly value="https://lamiaomar95.github.io/FHIR/"></label>
+        <button id="copy" type="button">Copy link</button>
+        <span id="copied" role="status"></span>
+      </div>
+    </footer>
   </main>
   <script>
     const message = document.getElementById("message");
@@ -329,14 +352,63 @@
       }
     }
 
+    // Copy only the fixed public address. If clipboard access fails, select it for manual copying.
+    async function copyLink() {
+      const link = document.getElementById("link");
+      const status = document.getElementById("copied");
+      try {
+        await navigator.clipboard.writeText(link.value);
+        status.textContent = "Link copied.";
+      } catch {
+        link.focus();
+        link.select();
+        status.textContent = "Link selected. Use Copy on your device.";
+      }
+    }
+    document.getElementById("copy").addEventListener("click", copyLink);
+
+    // Read the SMART user reference without fetching a Practitioner. Only show the matching form.
+    function chooseSection(client) {
+      let user;
+      try { user = client.getFhirUser(); } catch { user = null; }
+      const clinician = /^Practitioner[/][A-Za-z0-9.-]+$/.test(user || "");
+      const patient = user === "Patient/" + client.patient.id;
+      const access = document.getElementById("access");
+      const shortcut = document.querySelector('a[href="#checkin"]');
+      if (!client.patient.id || (!patient && !clinician)) {
+        shortcut.hidden = true;
+        access.textContent = "Patient and therapist/doctor forms are locked. Sign in with a matching SMART identity.";
+        return;
+      }
+      if (clinician) {
+        document.getElementById("check-title").textContent = "Therapist / doctor only · Visit worksheet";
+        document.querySelector("#checkin p").textContent = "Temporary worksheet for this tab. Sign-out clears entries. Nothing is submitted to the chart.";
+        shortcut.textContent = "Visit worksheet";
+        document.getElementById("hello").textContent = "Patient review";
+        document.querySelector(".welcome p").textContent = "Review the latest findings and prepare for the visit.";
+        access.textContent = "Patient-only check-in locked during practitioner sessions.";
+      } else {
+        access.textContent = "Therapist / doctor only · Locked. Requires a practitioner SMART launch with a patient selected.";
+      }
+      setupCheckin(client, user, clinician);
+      document.getElementById("checkin").hidden = false;
+    }
+
     // Build optional choices from the labels below. Only the patient enters these answers.
-    function setupCheckin(client) {
-      const key = JSON.stringify(["therapy-bay", client.state?.serverUrl, client.patient.id]);
+    function setupCheckin(client, user, clinician) {
+      const key = JSON.stringify(["therapy-bay", client.state?.serverUrl, client.patient.id, ...(clinician ? [user] : [])]);
       const form = document.getElementById("notes");
       const answers = document.getElementById("answers");
       const edit = document.getElementById("edit");
       const feedback = document.getElementById("feedback");
-      const fields = {
+      const fields = clinician ? {
+        "Visit type": ["PT evaluation", "OT evaluation", "Follow-up", "Discharge review"],
+        "Assessment": "Functional findings",
+        "Assistance required": ["Independent", "Supervision", "Minimal", "Moderate", "Maximum", "Dependent"],
+        "Fall risk assessment": ["Pending assessment", "Low", "Moderate", "High"],
+        "Treatment plan": "Interventions and goals",
+        "Follow-up": "Next visit or referral"
+      } : {
         "My therapy goal": "For example, climb stairs comfortably",
         "Goal progress": ["Not started", "Working on it", "Almost there", "Achieved", "On hold"],
         "Pain today (0–10)": ["0 – No pain",1,2,3,4,5,6,7,8,9,"10 – Worst imaginable"],
@@ -348,8 +420,16 @@
         "Occupation": "Work or daily role",
         "Reason for therapy": "What brings you to therapy?",
         "Support or equipment I need": "Describe any extra help",
+        "Diagnosis as explained to me": "Optional description",
+        "Falls or safety concerns": "What has changed?",
         "Changes since my last visit": ["First visit", "Improved", "About the same", "Worse", "Unsure"]
       };
+      Object.assign(fields, {
+        "Measurement date": "date",
+        "Height (cm)": "number", "Weight (kg)": "number",
+        "Systolic pressure (mmHg)": "number", "Diastolic pressure (mmHg)": "number",
+        "HDL (mg/dL)": "number", "LDL (mg/dL)": "number"
+      });
       let saved = {};
       try {
         saved = JSON.parse(sessionStorage.getItem(key) || "{}");
@@ -357,6 +437,11 @@
         feedback.textContent = "Previous answers could not be loaded.";
       }
       for (const [name, options] of Object.entries(fields)) {
+        if (name === "Measurement date") {
+          const heading = document.createElement("h3");
+          heading.textContent = "Additional readings · Saved in this tab only";
+          document.getElementById("fields").append(heading);
+        }
         const label = document.createElement("label");
         label.textContent = name;
         const control = document.createElement(Array.isArray(options) ? "select" : "input");
@@ -365,7 +450,12 @@
           control.add(new Option("Choose an answer", ""));
           for (const option of options) control.add(new Option(option, option));
         } else {
-          control.placeholder = options;
+          if (options === "number") {
+            control.type = "number";
+            control.min = "0";
+            control.step = "any";
+          } else if (options === "date") control.type = "date";
+          else control.placeholder = options;
           control.maxLength = 250;
         }
         control.value = saved[name] || "";
@@ -455,8 +545,7 @@
         document.getElementById("age").textContent = ageAtToday(patient.birthDate);
         const name = patientName(patient);
         if (name !== missing) document.getElementById("hello").textContent = "Welcome, " + name + "!";
-        if (client.patient.id) setupCheckin(client);
-        else document.getElementById("checkin").hidden = true;
+        chooseSection(client);
         document.getElementById("record").hidden = false;
       } catch {
         message.textContent = "We couldn’t load your details. Please sign out and sign in again.";
