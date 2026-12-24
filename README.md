@@ -11,9 +11,11 @@ Use synthetic data only. Use a modern browser with JavaScript and session storag
 5. For a short example, enter “Walk to the park” as the first goal. Select a pain level and body area. Choose Save & review sharing.
 6. Under Kill the Clipboard, select one available record item and the first goal. Review the preview, use fictional initials and choose Create my QR code. Use Copy link and open it in a separate private window, or scan the QR code. Confirm the selected information appears and unchecked items are absent.
 7. Close the shared summary and sign out in the original tab. If the sandbox fails to load, retry the start URL in a fresh session. The health check verifies static hosting only.
+
    
 Working app and clear purpose
 Patients preparing for a PT or OT appointment can describe which activities are difficult and what they hope to regain. Beyond basic sign-in and record display, the app adds three ranked goals, a visual pain scale, a selectable body map, daily activity ratings, home safety questions and a patient-controlled summary for the therapist.
+
 
 FHIR data retrieval and use
 The app reads Patient and Observation from the SMART Health IT R4 sandbox. It makes no FHIR writes.
@@ -21,6 +23,7 @@ The app reads Patient and Observation from the SMART Health IT R4 sandbox. It ma
 - [loadResults (line 344)](index.html#L344) builds GET Observation?patient={id}&code={tokens} with client.patient.id. Tokens use the LOINC system and a comma-separated list of codes. The SDK follows result pages. The app checks Observation.subject.reference against the patient and skips cancelled or entered-in-error results.
 - Height uses 8302-2 and weight uses 29463-7. Blood pressure prefers panel 85354-9 and reads component codes 8480-6 and 8462-4 for systolic and diastolic pressure. Without a panel, the app uses separate readings only when their date strings match. Undated readings cannot establish that they were measured together.
 - [loadTherapy (line 403)](index.html#L403) searches the same patient's Observations with _elements=subject,status,code,effective,issued,value. It matches supported occupation codes and explicit labels for occupation, diagnosis and fall risk. It reads text, coded or yes/no answers. This limited search can miss information stored elsewhere. Medication answers come from the patient.
+
   
 SMART workflow and settings
 [Launch configuration (lines 21-43)](launch.html#L21-L43) uses the browser library fhirclient 3.0.1. This is a standalone patient launch. The user starts in the app. There is no EHR launch token. The sandbox supplies patient context through authorization.
@@ -43,11 +46,17 @@ The server may grant fewer permissions than requested. The granted access determ
 1. FHIR.oauth2.authorize() starts discovery and redirects the browser to the authorization endpoint with client ID, redirect URI, requested scopes and state.
 2. After sandbox login and approval, the authorization server redirects to the callback with a short-lived authorization code and state.
 3. [FHIR.oauth2.ready() (line 721)](index.html#L721) handles the callback through the SDK, which uses saved launch state and exchanges the code at the token endpoint when needed. It returns a client with authorized patient context.
-4. The SDK uses the access token as a bearer credential for Patient and Observation requests. The authorization code, ID token and access token have different purposes.
+4. The SDK uses the access token as a bearer credential for Patient and Observation requests.
+
+
+The authorization code, ID token and access token have different purposes.
 Accuracy and limitations
 The app compares effectiveDateTime or, if absent, issued, and displays the newest matching valueQuantity with its unit and available date. Height and weight are rounded to two decimal places for display. An issue date may differ from the measurement date. “Not recorded” means no usable matching value was found. It cannot rule out a diagnosis or fall risk. An empty measurement search has its own message. A failed search leaves the patient identity visible. Patient answers and review prompts are self-reported and require clinical confirmation.
+
+
 Responsible development
 Use only synthetic sandbox records and fictional check-in answers. Keep passwords, callback parameters, access tokens, private links and secrets out of GitHub, screenshots and submission materials. The SDK handles session credentials in the browser. The app contains no embedded client secret. Saved answers are stored in the current tab by server and patient. Signing out clears session storage. The app does not update an EHR, provide a diagnosis or support production clinical use.
+
 
 Kill the Clipboard
 Patients can reuse chart details without typing them again. They choose fields from the record and saved check-in, preview the selection and generate a QR code or copy a link. The summary includes the entered name or initials and creation time. The recipient opens a read-only snapshot with record items labeled separately. The recipient does not get the patient's SMART token or a live connection to the chart.
