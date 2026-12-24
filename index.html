@@ -3,40 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My health record | SMART Patient App</title>
+  <title>My therapy record | The Therapy Bay</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    body { margin: 0; background: #f4f8fa; color: #153249; font: 1.05rem/1.55 system-ui, sans-serif; }
-    main { max-width: 44rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); overflow-wrap: anywhere; }
-    header, nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-    header { justify-content: space-between; margin-bottom: 1.4rem; }
-    h1, h2, dl, dd { margin: 0; }
-    h1 { font-size: clamp(1.5rem, 5vw, 2rem); letter-spacing: -.03em; }
-    h2 { font-size: 1.3rem; margin: 2rem 0 .75rem; }
-    a { display: inline-block; color: #006761; padding: .65rem 0; text-underline-offset: .2em; }
-    a:focus-visible { outline: 3px solid #075bb6; }
-    dl { background: white; border: 1px solid #cedde4; border-radius: 1rem; }
-    #identity { display: flex; flex-wrap: wrap; gap: 1rem 2rem; padding: 1.25rem; border-top: 5px solid #00756e; }
-    #identity div:first-child { width: 100%; font-size: 1.4rem; }
-    #identity dt, small { display: block; font-size: .94rem; color: #486173; font-weight: 400; }
-    dd { font-weight: 600; font-variant-numeric: tabular-nums; }
-    #results div { display: flex; justify-content: space-between; gap: .75rem; padding: 1.1rem; }
-    #results div + div { border-top: 1px solid #dde7ec; }
-    #results dd { text-align: right; }
-    @media (max-width: 25rem) {
-      #results div { display: block; }
-      #results dd { text-align: left; }
+    [hidden] { display:none !important }
+    body { margin:0; background:#fcf8f8; color:#271e22; font:1.04rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
+    main, header div { max-width:56rem; margin:auto; padding:1.25rem }
+    header { background:#a30f2c; color:white }
+    header div, nav, strong { display:flex; align-items:center; gap:1rem; flex-wrap:wrap }
+    header div { justify-content:space-between }
+    strong { font: bold 1.6rem Georgia,serif; gap:.6rem }
+    a { color:#990c29; padding:.7rem .3rem; text-underline-offset:.22em; font-weight:600 }
+    nav a:first-child, header a { background:#a30f2c; color:white; border-radius:.6rem; padding:.7rem 1.3rem; text-decoration:none; border:1px solid }
+    a:hover { text-decoration:underline }
+    a:focus-visible { outline:3px solid currentColor; outline-offset:3px }
+    nav a:first-child:focus-visible { outline-color:#271e22 }
+    h1,h2,dl,dd { margin:0 }
+    h1 { font-size:clamp(1.7rem,5vw,2.35rem); letter-spacing:-.035em; margin-bottom:1rem }
+    h2 { font-size:1.32rem; margin:1.65rem 0 .7rem; color:#84142b }
+    dl,#signed-out { background:white; border:1px solid #e6dadd; border-radius:1rem; box-shadow:0 4px 14px #42102106 }
+    #signed-out { padding:clamp(1.25rem,4vw,3rem) }
+    #signed-out h2 { margin:0 }
+    #identity,#therapy { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); padding:1.25rem; gap:1.2rem }
+    #identity { border-top:4px solid #bf1739 }
+    #therapy { grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
+    dt,small,p { color:#5f5056 }
+    dt,small { font-size:.94rem }
+    small { display:block; font-weight:400 }
+    dd { font-weight:600; font-variant-numeric:tabular-nums }
+    #results div { display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; padding:.95rem 1.25rem }
+    #results dt { font-size:1.04rem; color:inherit }
+    #results dd { text-align:right }
+    #results div + div { border-top:1px solid #eee4e7 }
+    @media(max-width:25rem) {
+      #results div { display:block }
+      #results dd { text-align:left }
     }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>My health record</h1>
+  <header>
+    <div>
+      <strong>
+        <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round">
+          <circle cx="20" cy="7" r="3" fill="white"/>
+          <path d="M4 11 Q20 25 36 11 M20 18 V23 L10 35 M20 23 L30 35"/>
+        </svg>
+        The Therapy Bay
+      </strong>
       <a href="./" id="sign-out" hidden>Sign out</a>
-    </header>
+    </div>
+  </header>
+  <main>
+    <p>Physical &amp; occupational therapy</p>
+    <h1>My therapy record</h1>
     <div id="signed-out" hidden>
-      <p>Sign in to see your details and recent results.</p>
+      <h2>Welcome to The Therapy Bay</h2>
+      <p>Sign in to view your measurements, mobility support and therapy goals.</p>
       <nav><a href="./launch.html">Sign in</a><a href="./health.html">Health check</a></nav>
     </div>
     <section id="record" aria-label="Patient record" hidden>
@@ -45,6 +68,7 @@
         <div><dt>Gender</dt><dd id="gender"></dd></div>
         <div><dt>Birth date</dt><dd id="birth"></dd></div>
         <div><dt>Age</dt><dd id="age"></dd></div>
+        <div><dt>Language</dt><dd id="language"></dd></div>
       </dl>
       <h2>Recent results</h2>
       <dl id="results" hidden>
@@ -52,7 +76,20 @@
         <div><dt>Blood pressure</dt><dd id="pressure"></dd></div>
         <div><dt>HDL</dt><dd id="hdl"></dd></div>
         <div><dt>LDL</dt><dd id="ldl"></dd></div>
+        <div><dt>Weight</dt><dd id="weight"></dd></div>
       </dl>
+      <p id="result-status" role="status"></p>
+      <h2>Therapy &amp; support</h2>
+      <dl id="therapy">
+        <div><dt>Occupation</dt><dd id="occupation">Loading…</dd></div>
+        <div><dt>Diagnosis</dt><dd id="diagnosis">Loading…</dd></div>
+        <div><dt>Assistance needed</dt><dd id="assistance">Loading…</dd></div>
+        <div><dt>Mobility aids</dt><dd id="mobility">Loading…</dd></div>
+        <div><dt>Fall risk</dt><dd id="risk">Loading…</dd></div>
+        <div><dt>Interpreter needed</dt><dd id="interpreter">Loading…</dd></div>
+        <div><dt>Therapy goals</dt><dd id="goals">Loading…</dd></div>
+      </dl>
+      <p id="therapy-status" role="status"></p>
     </section>
     <p id="message" role="status">Loading your record…</p>
   </main>
@@ -60,7 +97,7 @@
     const message = document.getElementById("message");
     const missing = "Not recorded";
     const system = "http://loinc.org";
-    const codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+    const codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "29463-7"];
 
     // Clear the SMART session so the sign-in links appear again.
     function signOut(event) {
@@ -143,8 +180,15 @@
       }
     }
 
-    // Search all Observation pages for this patient's six codes and show the newest of each.
-    async function loadResults(client) {
+    // Check Observation.subject and status to keep another patient's or withdrawn results off screen.
+    function belongsToPatient(item, id) {
+      if (item.resourceType !== "Observation" || ["cancelled", "entered-in-error"].includes(item.status)) return false;
+      const ref = item.subject?.reference?.replace(/\/_history\/[^/]+$/, "");
+      return !!ref && ("/" + ref).endsWith("/Patient/" + id);
+    }
+
+    // Search all Observation pages for this patient's measurement codes and show the newest of each.
+    async function loadResults(client, message) {
       const id = client.patient.id;
       if (!id) throw new Error("Missing patient context");
       const tokens = [];
@@ -153,9 +197,7 @@
       const items = await client.request("Observation?" + query, { flat: true, pageLimit: 0 });
       const latest = new Map();
       for (const item of items) {
-        if (item.resourceType !== "Observation" || ["cancelled", "entered-in-error"].includes(item.status)) continue;
-        const ref = item.subject?.reference?.replace(/\/_history\/[^/]+$/, "");
-        if (ref && !("/" + ref).endsWith("/Patient/" + id)) continue;
+        if (!belongsToPatient(item, id)) continue;
         const code = loinc(item);
         if (!code) continue;
         const previous = latest.get(code);
@@ -167,12 +209,87 @@
         message.textContent = "This sandbox patient has no matching observations.";
         return;
       }
-      for (const [id, code] of [["height", "8302-2"], ["hdl", "2085-9"], ["ldl", "13457-7"]]) {
+      for (const [id, code] of [["height", "8302-2"], ["weight", "29463-7"], ["hdl", "2085-9"], ["ldl", "13457-7"]]) {
         row(id, quantity(latest.get(code)), latest.get(code));
       }
       row("pressure", pressure(latest), latest.get("85354-9") || latest.get("8480-6"));
       document.getElementById("results").hidden = false;
       message.textContent = "";
+    }
+
+    // Read a coded label from Patient or Observation so patients see words when available.
+    function label(concept) {
+      if (concept?.text) return concept.text;
+      for (const coding of concept?.coding || []) {
+        if (coding.display) return coding.display;
+      }
+      return concept?.coding?.[0]?.code;
+    }
+
+    // Show Patient.communication languages and flag a preference only when explicitly recorded.
+    function languages(patient) {
+      const names = [];
+      for (const entry of patient.communication || []) {
+        const name = label(entry.language);
+        if (name) names.push(name + (entry.preferred ? " (preferred)" : ""));
+      }
+      return names.join(", ") || missing;
+    }
+
+    // Match explicit Observation.code labels, including clinic-specific wording.
+    // A patient's language or use of a cane alone does not tell us their other needs.
+    function therapyField(item) {
+      const fields = new Map([
+        ["occupation", "occupation"], ["usual occupation", "occupation"],
+        ["current occupation", "occupation"], ["diagnosis", "diagnosis"],
+        ["therapy diagnosis", "diagnosis"], ["assistance needed", "assistance"],
+        ["mobility assistance", "assistance"], ["mobility aid", "mobility"],
+        ["mobility aids", "mobility"], ["assistive device", "mobility"],
+        ["fall risk", "risk"], ["risk of falls", "risk"],
+        ["interpreter needed", "interpreter"], ["translation needed", "interpreter"],
+        ["interpreter required", "interpreter"], ["therapy goals", "goals"],
+        ["therapy goal", "goals"], ["patient goals", "goals"]
+      ]);
+      const names = [item.code?.text];
+      for (const coding of item.code?.coding || []) {
+        if (coding.system === system && ["11341-5", "21843-8"].includes(coding.code)) return "occupation";
+        names.push(coding.display);
+      }
+      for (const name of names) {
+        const field = fields.get(name?.trim().toLowerCase());
+        if (field) return field;
+      }
+    }
+
+    // Search this patient's Observations for therapy details with local codes.
+    // Show only recorded answers from valueString, valueCodeableConcept or valueBoolean.
+    async function loadTherapy(client) {
+      const id = client.patient.id;
+      const status = document.getElementById("therapy-status");
+      const fields = document.querySelectorAll("#therapy dd");
+      try {
+        if (!id) throw new Error("Missing patient context");
+        const query = new URLSearchParams({patient:id, _elements:"subject,status,code,effective,issued,value"});
+        const items = await client.request("Observation?" + query, {flat:true, pageLimit:0});
+        const newest = new Map();
+        for (const item of items) {
+          if (!belongsToPatient(item, id)) continue;
+          const field = therapyField(item);
+          if (!field) continue;
+          const old = newest.get(field);
+          if (!old || !dateOf(old) || Date.parse(dateOf(item)) > Date.parse(dateOf(old))) newest.set(field, item);
+        }
+        for (const cell of fields) {
+          const item = newest.get(cell.id);
+          let answer = item?.valueString || label(item?.valueCodeableConcept);
+          if (typeof item?.valueBoolean === "boolean") answer = item.valueBoolean ? "Yes" : "No";
+          cell.textContent = answer || missing;
+        }
+        status.textContent = "Only details recorded in your available observations appear here.";
+      } catch {
+        for (const cell of fields) cell.textContent = "Unavailable";
+        status.textContent = "We couldn’t load your therapy details. Please try again later.";
+      }
     }
 
     // Resume SMART sign-in and read Patient first so identity stays visible if results fail.
@@ -191,6 +308,7 @@
       document.getElementById("sign-out").hidden = false;
       try {
         const patient = await client.patient.read();
+        document.getElementById("language").textContent = languages(patient);
         document.getElementById("patient-name").textContent = patientName(patient);
         document.getElementById("gender").textContent = patient.gender || missing;
         document.getElementById("birth").textContent = patient.birthDate || missing;
@@ -200,11 +318,14 @@
         message.textContent = "We couldn’t load your details. Please sign out and sign in again.";
         return;
       }
-      message.textContent = "Loading recent results…";
+      loadTherapy(client);
+      message.textContent = "";
+      const messageResults = document.getElementById("result-status");
+      messageResults.textContent = "Loading recent results…";
       try {
-        await loadResults(client);
+        await loadResults(client, messageResults);
       } catch {
-        message.textContent = "We couldn’t load your recent results. Please try again later.";
+        messageResults.textContent = "We couldn’t load your recent results. Please try again later.";
       }
     }
 
