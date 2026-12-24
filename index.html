@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My therapy record | The Therapy Bay</title>
+  <title>My therapy record | My Therapy Bay</title>
   <script>
     const snapshot = location.hash.startsWith("#visit=") ? location.hash.slice(7) : "";
     if (snapshot) history.replaceState(null, "", location.pathname);
@@ -92,7 +92,7 @@
           <circle cx="20" cy="7" r="3" fill="white"/>
           <path d="M4 11 Q20 25 36 11 M20 18 V23 L10 35 M20 23 L30 35"/>
         </svg>
-        The Therapy Bay
+        My Therapy Bay
       </strong>
       <a href="./" id="sign-out" hidden>Sign out</a>
     </div>
@@ -101,7 +101,7 @@
     <p>Physical &amp; occupational therapy</p>
     <h1>My therapy record</h1>
     <div id="signed-out" hidden>
-      <h2>Welcome to The Therapy Bay</h2>
+      <h2>Welcome to My Therapy Bay</h2>
       <p>Every step counts, from getting dressed more easily to walking a little farther. Sign in to review your results and tell us how everyday activities feel today.</p>
       <nav><a href="./launch.html">Sign in</a><a href="./health.html">Health check</a></nav>
     </div>
@@ -295,11 +295,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return item?.effectiveDateTime || item?.issued || "";
     }
 
-    // Read valueQuantity and keep any comparison sign next to the displayed number.
-    function quantity(item) {
+    // Show height and weight to two decimals, preserving comparison signs and blood pressure precision.
+    function quantity(item, roundToTwo = false) {
       const q = item?.valueQuantity;
       if (q?.value == null) return null;
-      return { number: (q.comparator || "") + q.value, unit: q.unit || q.code || "" };
+      return { number: (q.comparator || "") + (roundToTwo ? q.value.toFixed(2) : q.value), unit: q.unit || q.code || "" };
     }
 
     // Prefer both components of one panel. For separate readings, show only a matching pair.
@@ -363,7 +363,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return;
       }
       for (const [id, code] of [["height", "8302-2"], ["weight", "29463-7"]]) {
-        row(id, quantity(latest.get(code)), latest.get(code));
+        row(id, quantity(latest.get(code), true), latest.get(code));
       }
       row("pressure", pressure(latest), latest.get("85354-9") || latest.get("8480-6"));
       document.getElementById("results").hidden = false;
@@ -768,7 +768,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (parts.length === 2) el("unlock").hidden = false;
       else if (parts.length === 3) openVisit(parts[2]);
       else el("notice").textContent = "Invalid summary link. Ask for a new link.";
-      document.querySelector("h1").textContent = "Therapy Bay";
+      document.querySelector("h1").textContent = "My Therapy Bay";
       message.textContent = "";
       document.getElementById("reader").hidden = false;
     } else start();
