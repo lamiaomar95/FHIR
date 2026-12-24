@@ -7,38 +7,57 @@
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     [hidden] { display:none !important }
-    body { margin:0; background:#fcf8f8; color:#271e22; font:1.04rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
+    body { margin:0; background:#f5f9f7; color:#203d40; font:1.04rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
     main, header div { max-width:56rem; margin:auto; padding:1.25rem }
-    header { background:#a30f2c; color:white }
+    header { background:#286562; color:white }
     header div, nav, strong { display:flex; align-items:center; gap:1rem; flex-wrap:wrap }
     header div { justify-content:space-between }
     strong { font: bold 1.6rem Georgia,serif; gap:.6rem }
-    a { color:#990c29; padding:.7rem .3rem; text-underline-offset:.22em; font-weight:600 }
-    nav a:first-child, header a { background:#a30f2c; color:white; border-radius:.6rem; padding:.7rem 1.3rem; text-decoration:none; border:1px solid }
+    a { color:#215b56; padding:.7rem .3rem; text-underline-offset:.22em; font-weight:600 }
+    nav a:first-child, header a { background:#286562; color:white; border-radius:.6rem; padding:.7rem 1.3rem; text-decoration:none; border:1px solid }
     a:hover { text-decoration:underline }
     a:focus-visible { outline:3px solid currentColor; outline-offset:3px }
-    nav a:first-child:focus-visible { outline-color:#271e22 }
+    nav a:first-child:focus-visible { outline-color:#203d40 }
     h1,h2,dl,dd { margin:0 }
     h1 { font-size:clamp(1.7rem,5vw,2.35rem); letter-spacing:-.035em; margin-bottom:1rem }
-    h2 { font-size:1.32rem; margin:1.65rem 0 .7rem; color:#84142b }
-    dl,#signed-out { background:white; border:1px solid #e6dadd; border-radius:1rem; box-shadow:0 4px 14px #42102106 }
+    h2 { font-size:1.32rem; margin:1.65rem 0 .7rem; color:#285654 }
+    dl,#signed-out { background:white; border:1px solid #d5e4df; border-radius:1rem; box-shadow:0 4px 14px #22494306 }
     #signed-out { padding:clamp(1.25rem,4vw,3rem) }
     #signed-out h2 { margin:0 }
     #identity,#therapy { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); padding:1.25rem; gap:1.2rem }
-    #identity { border-top:4px solid #bf1739 }
+    #identity { border-top:4px solid #8fc4b1 }
     #therapy { grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
-    dt,small,p { color:#5f5056 }
+    dt,small,p { color:#495e65 }
     dt,small { font-size:.94rem }
     small { display:block; font-weight:400 }
     dd { font-weight:600; font-variant-numeric:tabular-nums }
     #results div { display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; padding:.95rem 1.25rem }
     #results dt { font-size:1.04rem; color:inherit }
     #results dd { text-align:right }
-    #results div + div { border-top:1px solid #eee4e7 }
+    #results div + div { border-top:1px solid #e0ebe7 }
     @media(max-width:25rem) {
       #results div { display:block }
       #results dd { text-align:left }
     }
+    header { background:#dcefe9; color:#214e4c }
+    header svg { stroke:currentColor }
+    header circle { fill:currentColor }
+    #signed-out,.welcome { background:linear-gradient(115deg,#e3f3ec,#e8effb 65%,#f5ecf8); border-radius:1rem; padding:1.4rem }
+    .welcome { margin-bottom:1rem }
+    .welcome p { margin:.35rem 0 1rem }
+    .welcome b { font: bold 1.45rem Georgia,serif }
+    button,input,select { font:inherit; color:inherit; border:1px solid #799a95; border-radius:.6rem; padding:.65rem; background:white; box-sizing:border-box }
+    button { cursor:pointer; font-weight:600; padding-inline:1rem }
+    button[type=submit],.welcome a { background:#286562; color:white; border-radius:.6rem; padding:.7rem 1rem; display:inline-block; text-decoration:none }
+    :is(button,.welcome a):hover { background:#174947; color:white }
+    :is(input,select,button,.welcome a):focus-visible { outline:3px solid #514984; outline-offset:3px }
+    #checkin { background:#edeefa; border-radius:1rem; padding:1.25rem; margin-top:1.5rem }
+    #checkin h2 { margin:0 }
+    #fields,#answers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:1rem; margin:1rem 0 }
+    #answers { padding:1rem }
+    label { min-width:0; font-weight:600 }
+    input,select { width:100%; margin-top:.35rem; font-weight:400 }
+    #feedback:empty { margin:0 }
   </style>
 </head>
 <body>
@@ -59,10 +78,16 @@
     <h1>My therapy record</h1>
     <div id="signed-out" hidden>
       <h2>Welcome to The Therapy Bay</h2>
-      <p>Sign in to view your measurements, mobility support and therapy goals.</p>
+      <p>Every step counts, from getting dressed more easily to walking a little farther. Sign in to review your results and tell us how everyday activities feel today.</p>
       <nav><a href="./launch.html">Sign in</a><a href="./health.html">Health check</a></nav>
     </div>
     <section id="record" aria-label="Patient record" hidden>
+      <div class="welcome">
+        <b id="hello">Welcome back!</b>
+        <p>What would make your day a little easier? Choose a goal and check in on your progress at your own pace.</p>
+        <a href="#checkin">My therapy check-in</a>
+        <a href="#recent">View results</a>
+      </div>
       <dl id="identity">
         <div><dt>Name</dt><dd id="patient-name"></dd></div>
         <div><dt>Gender</dt><dd id="gender"></dd></div>
@@ -70,7 +95,7 @@
         <div><dt>Age</dt><dd id="age"></dd></div>
         <div><dt>Language</dt><dd id="language"></dd></div>
       </dl>
-      <h2>Recent results</h2>
+      <h2 id="recent">Recent results</h2>
       <dl id="results" hidden>
         <div><dt>Height</dt><dd id="height"></dd></div>
         <div><dt>Blood pressure</dt><dd id="pressure"></dd></div>
@@ -79,7 +104,19 @@
         <div><dt>Weight</dt><dd id="weight"></dd></div>
       </dl>
       <p id="result-status" role="status"></p>
-      <h2>Therapy &amp; support</h2>
+      <section id="checkin" aria-labelledby="check-title" tabindex="-1">
+        <h2 id="check-title">My therapy check-in</h2>
+        <p>Optional personal notes for this tab. Saved answers clear when you sign out and are never sent to your clinic or added to your medical record.</p>
+        <dl id="answers" hidden></dl>
+        <button id="edit" type="button" hidden>Edit my answers</button>
+        <form id="notes" autocomplete="off">
+          <div id="fields"></div>
+          <button type="submit">Save in this tab</button>
+          <button type="button" id="clear">Clear answers</button>
+        </form>
+        <p role="status" id="feedback"></p>
+      </section>
+      <h2>Therapy &amp; support from my record</h2>
       <dl id="therapy">
         <div><dt>Occupation</dt><dd id="occupation">Loading…</dd></div>
         <div><dt>Diagnosis</dt><dd id="diagnosis">Loading…</dd></div>
@@ -292,6 +329,109 @@
       }
     }
 
+    // Build optional choices from the labels below. Only the patient enters these answers.
+    function setupCheckin(client) {
+      const key = JSON.stringify(["therapy-bay", client.state?.serverUrl, client.patient.id]);
+      const form = document.getElementById("notes");
+      const answers = document.getElementById("answers");
+      const edit = document.getElementById("edit");
+      const feedback = document.getElementById("feedback");
+      const fields = {
+        "My therapy goal": "For example, climb stairs comfortably",
+        "Goal progress": ["Not started", "Working on it", "Almost there", "Achieved", "On hold"],
+        "Pain today (0–10)": ["0 – No pain",1,2,3,4,5,6,7,8,9,"10 – Worst imaginable"],
+        "Daily activities": ["Independent", "Need supervision", "Need some help", "Need full help"],
+        "Mobility aid": ["None", "Cane", "Walker", "Wheelchair", "Crutches", "Several aids", "Other"],
+        "Falls in the past year": ["None", "Once", "More than once", "Unsure"],
+        "Interpreter needed": ["Yes", "No", "Unsure"],
+        "Preferred language": "Language or dialect",
+        "Occupation": "Work or daily role",
+        "Reason for therapy": "What brings you to therapy?",
+        "Support or equipment I need": "Describe any extra help",
+        "Changes since my last visit": ["First visit", "Improved", "About the same", "Worse", "Unsure"]
+      };
+      let saved = {};
+      try {
+        saved = JSON.parse(sessionStorage.getItem(key) || "{}");
+      } catch {
+        feedback.textContent = "Previous answers could not be loaded.";
+      }
+      for (const [name, options] of Object.entries(fields)) {
+        const label = document.createElement("label");
+        label.textContent = name;
+        const control = document.createElement(Array.isArray(options) ? "select" : "input");
+        control.name = name;
+        if (Array.isArray(options)) {
+          control.add(new Option("Choose an answer", ""));
+          for (const option of options) control.add(new Option(option, option));
+        } else {
+          control.placeholder = options;
+          control.maxLength = 250;
+        }
+        control.value = saved[name] || "";
+        label.append(control);
+        document.getElementById("fields").append(label);
+      }
+
+      // Show only the answers saved for this patient beside an edit button.
+      function summarize() {
+        answers.replaceChildren();
+        for (const name of Object.keys(fields)) {
+          if (!saved[name]) continue;
+          const pair = document.createElement("div");
+          const title = document.createElement("dt");
+          const value = document.createElement("dd");
+          title.textContent = name;
+          value.textContent = saved[name];
+          pair.append(title, value);
+          answers.append(pair);
+        }
+        form.hidden = answers.childElementCount > 0;
+        answers.hidden = edit.hidden = !form.hidden;
+      }
+
+      // Read the form and save to this tab only. No FHIR update is made.
+      function saveAnswers(event) {
+        event.preventDefault();
+        saved = {};
+        for (const [name, value] of new FormData(form)) {
+          if (value.trim()) saved[name] = value.trim();
+        }
+        try {
+          sessionStorage.setItem(key, JSON.stringify(saved));
+          summarize();
+          feedback.textContent = form.hidden ? "Saved in this tab." : "No answers saved.";
+          if (form.hidden) edit.focus();
+        } catch {
+          feedback.textContent = "Your browser couldn’t save these answers. Keep this page open.";
+        }
+      }
+
+      // Reopen the current choices so the patient can change an outcome.
+      function editAnswers() {
+        form.hidden = false;
+        answers.hidden = edit.hidden = true;
+        feedback.textContent = "";
+        form.elements[0].focus();
+      }
+
+      // Remove just this patient's answers after confirmation and show a blank form.
+      function clearAnswers() {
+        if (!confirm("Clear all your check-in answers in this tab?")) return;
+        try {
+          sessionStorage.removeItem(key);
+          form.reset();
+          feedback.textContent = "Answers cleared.";
+        } catch {
+          feedback.textContent = "Couldn’t clear saved answers. Please sign out.";
+        }
+      }
+      form.addEventListener("submit", saveAnswers);
+      edit.addEventListener("click", editAnswers);
+      document.getElementById("clear").addEventListener("click", clearAnswers);
+      summarize();
+    }
+
     // Resume SMART sign-in and read Patient first so identity stays visible if results fail.
     async function start() {
       let client;
@@ -313,6 +453,10 @@
         document.getElementById("gender").textContent = patient.gender || missing;
         document.getElementById("birth").textContent = patient.birthDate || missing;
         document.getElementById("age").textContent = ageAtToday(patient.birthDate);
+        const name = patientName(patient);
+        if (name !== missing) document.getElementById("hello").textContent = "Welcome, " + name + "!";
+        if (client.patient.id) setupCheckin(client);
+        else document.getElementById("checkin").hidden = true;
         document.getElementById("record").hidden = false;
       } catch {
         message.textContent = "We couldn’t load your details. Please sign out and sign in again.";
