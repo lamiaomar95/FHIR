@@ -43,10 +43,10 @@
     input,select,textarea{display:block;font:400 1rem/1.45 system-ui;color:inherit;border:1px solid #8ba5ac;border-radius:.65rem;padding:.75rem;width:100%;margin-top:.35rem;background:white;resize:vertical}
     #fields label:first-child{grid-column:1/-1}
     fieldset{border:0;margin:1rem 0;min-width:0;background:white;border-radius:1rem}
-    #choices label{display:flex;gap:.75rem;padding:.6rem 0}
-    #choices input{width:1.3rem;height:1.3rem;flex:none;accent-color:#246361}
-    #choices b{display:block}
-    #choices span{font-weight:400;min-width:0;white-space:pre-line}
+    :is(#choices,#chart) label{display:flex;gap:.75rem;padding:.6rem 0}
+    :is(#choices,#chart) input{width:1.3rem;height:1.3rem;flex:none;accent-color:#246361}
+    :is(#choices,#chart) b{display:block}
+    :is(#choices,#chart) span{font-weight:400;min-width:0;white-space:pre-line}
     #qr img{width:min(100%,28rem);height:auto;margin:1rem auto;display:block;image-rendering:pixelated}
     summary{padding:.7rem;cursor:pointer}
     #summary{display:block}#summary dd{margin-bottom:1rem;white-space:pre-line}
@@ -73,6 +73,15 @@
     .flag{background:#ffecdf;padding:1rem;border-radius:.7rem}
     #checkin{padding:clamp(.75rem,3vw,1.5rem)}
     @media(max-width:38rem){.scale{grid-template-columns:repeat(4,1fr)}}
+    #chart,#choices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:0 1rem}
+    #sharing {scroll-margin:1rem}
+    #sharing h2 {margin-top:0}
+    #sharing label:has(input:checked) {background:#e2f4ed;border-radius:.55rem}
+    #chart label,#choices label {padding:.7rem; min-width:0}
+    #count {font-weight:650}
+    #choices[hidden]{display:none!important}
+    #review:empty {display:none}
+    button:disabled {opacity:.55;cursor:default}
   </style>
 </head>
 <body>
@@ -100,6 +109,7 @@
       <div class="welcome">
         <b id="hello">Welcome back!</b>
         <p>Start with one activity you’d like to make easier. You can add details at your own pace and choose what to share with your therapist.</p>
+        <a href="#sharing">Kill the Clipboard · Share my record</a>
         <a href="#checkin">My therapy check-in</a>
       </div>
       <dl id="identity">
@@ -168,13 +178,17 @@
     <p id="message" role="status">Loading your record…</p>
     <footer id="sharing" hidden>
       <div>
-        <h2>My therapist summary</h2>
-        <p>Patient-reported answers for discussion. This preview is private until you share it.</p>
-        <div id="priorities"></div><dl id="review"></dl>
-        <h2>Share with my therapist</h2>
-        <p>Choose which answers to include. Your encrypted copy also includes the name below and the creation date. Your chart stays private.</p>
+        <h2>Kill the Clipboard</h2>
+        <p>Skip rewriting your information at each visit. Choose details already in your record and any saved check-in answers. Your therapist can read them together in one summary.</p>
         <label>Name or initials to share<input id="alias" maxlength="65" autocomplete="off"></label>
-        <fieldset id="choices"><legend>Answers to share</legend></fieldset>
+        <fieldset id="chart"><legend>From my health record</legend></fieldset>
+        <p id="availability" role="status">Loading available measurements…</p>
+        <fieldset id="choices"><legend>From my saved check-in</legend></fieldset>
+        <p id="hint">You can share record details without completing the form. <a href="#checkin">Add check-in answers</a></p>
+        <h3>My therapist summary</h3>
+        <p id="count" role="status"></p>
+        <div id="priorities"></div><dl id="review"></dl>
+        <p>Each copy includes the name or initials above and the creation date. Only checked items are included.</p>
         <p>Anyone with both the link and key can open this copy. It cannot be revoked or updated after sharing. Use sandbox information only.</p>
         <button id="make">Create my QR code</button>
         <section id="output" hidden>
@@ -194,8 +208,8 @@
       </div>
     </footer>
     <section id="reader" hidden>
-      <h2>Shared therapy check-in</h2>
-      <p>Patient-reported answers. Confirm the patient's identity and details before use.</p>
+      <h2>Shared therapy summary</h2>
+      <p>Items marked “Record” were copied from the patient’s chart. Other answers are patient-reported. This snapshot can be out of date. Confirm details with the patient.</p>
       <form id="unlock" autocomplete="off">
         <label>Access key from the patient<input id="pass" required type="password" autocomplete="off"></label>
         <button type="submit">Open summary</button>
@@ -473,42 +487,84 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       target.append(title,list);
     }
 
-    // Offer the current patient's saved answers for review without sending anything.
-    function prepareShare(saved) {
-      el("sharing").hidden = false;
-      el("alias").value = el("patient-name").textContent === missing ? "" : el("patient-name").textContent.slice(0,65);
-      el("alias").oninput = resetShare;
-      // Show the exact saved answers for review. Only the therapy goal starts selected.
-      reviewPoints(saved,el("priorities"));
+    const chartValues = {};
+    let checkinValues = {};
+
+    // Turn an available chart detail or a saved answer into an optional sharing checkbox.
+    function addChoice(group, field, value) {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = field;
+      const text = document.createElement("span");
+      const title = document.createElement("b");
+      title.textContent = field;
+      text.append(title, value);
+      label.append(box, text);
+      group.append(label);
+    }
+
+    // Reuse displayed Patient and Observation values, keeping dates and skipping missing results.
+    function collectChart() {
+      for (const cell of document.querySelectorAll("#identity dd, #results dd, #therapy dd")) {
+        if (cell.id === "patient-name") continue;
+        const value = cell.firstChild?.textContent?.trim();
+        if (!value || [missing, "Loading…", "Unavailable"].includes(value)) continue;
+        const field = "Record · " + cell.previousElementSibling.textContent;
+        if (field in chartValues) continue;
+        const date = cell.querySelector("small")?.textContent;
+        chartValues[field] = value + (date ? " · " + date : "");
+        addChoice(el("chart"),field,chartValues[field]);
+      }
+      el("chart").hidden = !Object.keys(chartValues).length;
+    }
+
+    // Read only checked fields so the preview and encrypted copy use the same values.
+    function selectedFields() {
+      const selected = {};
+      for (const box of document.querySelectorAll("#chart input:checked, #choices input:checked")) {
+        selected[box.value] = chartValues[box.value] ?? checkinValues[box.value];
+      }
+      return selected;
+    }
+
+    // Refresh the private preview and remove any old code after a selection changes.
+    function previewShare() {
+      resetShare();
+      const selected = selectedFields();
+      const count = Object.keys(selected).length;
+      el("make").disabled = !count;
+      el("count").textContent = count ? count + (count === 1 ? " item selected" : " items selected") : "Choose at least one item above to create a QR code.";
+      reviewPoints(selected,el("priorities"));
       el("review").replaceChildren();
-      const choices = el("choices");
-      choices.replaceChildren(choices.querySelector("legend"));
-      for (const [field, value] of Object.entries(saved)) {
-        if (!value) continue;
-        const label = document.createElement("label");
+      for (const [field,value] of Object.entries(selected)) {
         const term = document.createElement("dt");
         term.textContent = field;
         const answer = document.createElement("dd");
         answer.textContent = value;
         el("review").append(term,answer);
-        const box = document.createElement("input");
-        box.type = "checkbox";
-        box.value = field;
-        box.checked = field === "My therapy goal";
-        const text = document.createElement("span");
-        const title = document.createElement("b");
-        title.textContent = field;
-        text.append(title, value);
-        label.append(box, text);
-        choices.append(label);
       }
-      choices.onchange = resetShare;
+    }
+
+    // Offer the saved check-in separately from the record. All items start unchecked.
+    function prepareShare(saved) {
+      checkinValues = saved;
+      el("sharing").hidden = false;
+      const choices = el("choices");
+      choices.replaceChildren(choices.querySelector("legend"));
+      for (const [field,value] of Object.entries(saved)) {
+        if (value) addChoice(choices,field,value);
+      }
+      choices.hidden = !choices.querySelector("input");
+      el("hint").hidden = !choices.hidden;
+      choices.onchange = el("chart").onchange = previewShare;
+      el("alias").oninput = resetShare;
+      previewShare();
 
       // Encrypt this snapshot locally. Only ciphertext and a random nonce enter the URL.
       el("make").onclick = async function makeQR() {
         resetShare();
-        const selected = {};
-        for (const box of choices.querySelectorAll("input:checked")) selected[box.value] = saved[box.value];
+        const selected = selectedFields();
         if (!Object.keys(selected).length) {
           el("copied").textContent = "Choose at least one answer to share.";
           return;
@@ -624,13 +680,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         for (const radio of form.querySelectorAll("input[type=radio]")) radio.checked = false;
         form.dispatchEvent(new Event("input"));
       };
-      if (Object.keys(saved).length) prepareShare(saved);
+      el("alias").value = el("patient-name").textContent === missing ? "" : el("patient-name").textContent.slice(0,65);
+      collectChart();
+      prepareShare(saved);
 
       // Hide the previous sharing choices until the edited answers have been reviewed.
       form.oninput = function markChanges() {
         paintMap();
         resetShare();
-        el("sharing").hidden = true;
+        prepareShare({});
+        el("hint").textContent = "Your check-in has unsaved edits. Save it to include those answers, or share just your record.";
         el("feedback").textContent = "Unsaved changes";
       };
 
@@ -649,8 +708,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         resetShare();
         if (!Object.keys(answers).length) {
-          el("sharing").hidden = true;
-          el("feedback").textContent = "No answers saved. Add an answer to create your link.";
+          prepareShare({});
+          el("hint").textContent = "Record details can be shared without a check-in.";
+          el("feedback").textContent = "No answers saved. You can still share record details.";
           return;
         }
         el("feedback").textContent = "Saved in this tab. Select the answers you want to share below.";
@@ -688,15 +748,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         message.textContent = "We couldn’t load your details. Please sign out and sign in again.";
         return;
       }
-      loadTherapy(client);
+      const therapy = loadTherapy(client).then(collectChart);
       message.textContent = "";
       const messageResults = document.getElementById("result-status");
       messageResults.textContent = "Loading recent results…";
       try {
         await loadResults(client, messageResults);
+        collectChart();
       } catch {
         messageResults.textContent = "We couldn’t load your recent results. Please try again later.";
       }
+      await therapy;
+      el("availability").textContent = Object.keys(chartValues).length ? "Only available record details are listed." : "No record details available. Save your check-in to share your answers.";
     }
 
     document.getElementById("sign-out").addEventListener("click", signOut);
