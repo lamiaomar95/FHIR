@@ -189,20 +189,15 @@
         <p id="count" role="status"></p>
         <div id="priorities"></div><dl id="review"></dl>
         <p>Each copy includes the name or initials above and the creation date. Only checked items are included.</p>
-        <p>Anyone with both the link and key can open this copy. It cannot be revoked or updated after sharing. Use sandbox information only.</p>
+        <p>Anyone with the QR code or link can read the selected details without signing in or entering a passcode. It cannot be revoked or updated after sharing. Use sandbox information only.</p>
         <button id="make">Create my QR code</button>
         <section id="output" hidden>
-          <h3>1. Share the link or scan the code</h3>
+          <h3>Share the link or scan the code</h3>
           <div id="qr"></div>
-          <label>Encrypted link<input id="link" readonly></label>
+          <label>Direct link<input id="link" readonly></label>
           <button id="copy">Copy link</button>
           <button id="send" hidden>Share link</button>
-          <h3>2. Give the key separately</h3>
-          <p>Tell your therapist the key in person or use another trusted channel.</p>
-          <details><summary>Show access key</summary>
-            <input aria-label="Access key" readonly id="secret">
-            <button id="copykey">Copy key</button>
-          </details>
+
         </section>
         <p id="copied" role="status"></p>
       </div>
@@ -210,7 +205,7 @@
     <section id="reader" hidden>
       <h2>Shared therapy summary</h2>
       <p>Items marked “Record” were copied from the patient’s chart. Other answers are patient-reported. This snapshot can be out of date. Confirm details with the patient.</p>
-      <form id="unlock" autocomplete="off">
+      <form id="unlock" hidden autocomplete="off">
         <label>Access key from the patient<input id="pass" required type="password" autocomplete="off"></label>
         <button type="submit">Open summary</button>
       </form>
@@ -456,8 +451,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       revision++;
       el("output").hidden = true;
       el("qr").replaceChildren();
-      el("secret").value = el("link").value = el("copied").textContent = "";
-      document.querySelector("#output details").open = false;
+      el("link").value = el("copied").textContent = "";
+
     }
 
     // Highlight explicit answers worth discussing. The recipient sees only selected answers.
@@ -561,7 +556,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       el("alias").oninput = resetShare;
       previewShare();
 
-      // Encrypt this snapshot locally. Only ciphertext and a random nonce enter the URL.
+      // Encrypt this snapshot locally. The URL fragment carries the key too, so anyone holding the link can read it.
       el("make").onclick = async function makeQR() {
         resetShare();
         const selected = selectedFields();
@@ -579,8 +574,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           const data = JSON.stringify({Name:name, Created:new Date().toISOString(), ...selected});
           const cipher = await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(data));
           if (version !== revision) return;
-          const url = new URL("./",location.href).href + "#visit=" + encode(iv) + "." + encode(new Uint8Array(cipher));
-          el("secret").value = encode(bytes);
+          const url = new URL("./",location.href).href + "#visit=" + encode(iv) + "." + encode(new Uint8Array(cipher)) + "." + encode(bytes);
           el("link").value = url;
           el("send").hidden = !navigator.share;
           el("output").hidden = false;
@@ -599,18 +593,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       };
     }
 
-    // Copy just the link or just the key. Leave the field selected if copying is blocked.
+    // Copy the direct summary link. Leave the field selected if copying is blocked.
     async function copyPart(event) {
-      const field = el(event.currentTarget.id === "copy" ? "link" : "secret");
+      const field = el("link");
       try {
         await navigator.clipboard.writeText(field.value);
-        el("copied").textContent = field.id === "link" ? "Link copied." : "Key copied. Send it separately.";
+        el("copied").textContent = "Link copied.";
       } catch {
         field.select();
         el("copied").textContent = "Use Copy on the selected text.";
       }
     }
-    el("copy").onclick = el("copykey").onclick = copyPart;
+    el("copy").onclick = copyPart;
 
     // Open the phone's share sheet with the encrypted link alone.
     el("send").onclick = async function shareLink() {
@@ -621,11 +615,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     };
 
     // Open the patient's answers locally with the supplied key, without a SMART session or chart request.
-    el("unlock").onsubmit = async function openVisit(event) {
-      event.preventDefault();
+    async function openVisit(secret) {
       try {
         const [nonce, body] = snapshot.split(".");
-        const key = await crypto.subtle.importKey("raw",decode(el("pass").value.trim()),"AES-GCM",false,["decrypt"]);
+        const key = await crypto.subtle.importKey("raw",decode(secret),"AES-GCM",false,["decrypt"]);
         const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:decode(nonce)},key,decode(body));
         const data = JSON.parse(new TextDecoder().decode(plain));
         reviewPoints(data,el("sharedReview"));
@@ -639,7 +632,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         el("pass").value = el("notice").textContent = "";
         el("unlock").hidden = true;
       } catch {
-        el("notice").textContent = "Couldn’t open this summary. Check the link and access key.";
+        el("notice").textContent = el("unlock").hidden
+          ? "This link is incomplete or damaged. Ask for a new QR code or link."
+          : "Couldn’t open this summary. Check the link and access key.";
       }
     };
 
@@ -763,7 +758,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
 
     document.getElementById("sign-out").addEventListener("click", signOut);
+    // Older two-part links still need the key originally given to the recipient.
+    el("unlock").onsubmit = function unlockLegacy(event) {
+      event.preventDefault();
+      openVisit(el("pass").value.trim());
+    };
     if (snapshot) {
+      const parts = snapshot.split(".");
+      if (parts.length === 2) el("unlock").hidden = false;
+      else if (parts.length === 3) openVisit(parts[2]);
+      else el("notice").textContent = "Invalid summary link. Ask for a new link.";
       document.querySelector("h1").textContent = "Therapy Bay";
       message.textContent = "";
       document.getElementById("reader").hidden = false;
