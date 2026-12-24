@@ -51,6 +51,28 @@
     summary{padding:.7rem;cursor:pointer}
     #summary{display:block}#summary dd{margin-bottom:1rem;white-space:pre-line}
     @media(max-width:38rem){#fields,#therapy,#results{grid-template-columns:1fr}main{padding:.85rem}}
+    #notes fieldset{margin:1.5rem 0 1rem;padding:1rem}
+    legend{font-size:1.12rem;font-weight:700;background:white;padding:.35rem .7rem;border-radius:.6rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.85rem}
+    .map{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+    .map svg{width:100%;max-width:320px;margin:auto;stroke:none}
+    .map path{fill:#cce5df;stroke:#3e6b6c;stroke-width:1.3;cursor:pointer}
+    .map path:hover{fill:#96c9bb}
+    .map path.active{fill:#9c4256;stroke:#572938;stroke-width:3}
+    #areas{flex:1 1 17rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.4rem}
+    #areas label,.scale label{display:flex;align-items:center;gap:.4rem;padding:.45rem;background:#f2f7f7;border-radius:.6rem;min-height:44px;cursor:pointer}
+    #areas input,.scale input{width:1.15rem;height:1.15rem;margin:0;accent-color:#245859;flex:none}
+    #areas label:has(:checked),.scale label:has(:checked){background:#fde5da;outline:2px solid #9c4256}
+    .scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(3.1rem,1fr));gap:.5rem;margin:.9rem 0}
+    .scale label{flex-direction:column}
+    .scale svg{width:2rem;height:2rem}
+    .scale svg circle{fill:#ffdfb3;stroke:#764e32}
+    .scale svg path{stroke:#563c2b;fill:none;stroke-width:2.3;stroke-linecap:round}
+    #review,#summary{display:block}
+    #review dd,#summary dd{white-space:pre-line;margin-bottom:.7rem}
+    .flag{background:#ffecdf;padding:1rem;border-radius:.7rem}
+    #checkin{padding:clamp(.75rem,3vw,1.5rem)}
+    @media(max-width:38rem){.scale{grid-template-columns:repeat(4,1fr)}}
   </style>
 </head>
 <body>
@@ -103,9 +125,33 @@
         <h2>What I want my therapist to know</h2>
         <p>All questions are optional. Your answers stay in this tab until you sign out. Saving here leaves your medical record unchanged.</p>
         <form id="notes" autocomplete="off">
+          <fieldset><legend>1 · My recovery goals</legend>
+            <p>What would you love to do again? List up to three priorities, starting with the most important.</p>
+            <label>First priority<textarea name="My therapy goal" placeholder="Walk to the park with my family"></textarea></label>
+            <div class="grid"><label>Second priority<input name="Second priority" placeholder="Dress without help"></label>
+            <label>Third priority<input name="Third priority" placeholder="Return to work"></label></div>
+          </fieldset>
+          <fieldset id="pain"><legend>2 · My pain today</legend>
+            <p>Choose a number from 0 (no pain) to 10 (worst imaginable).</p>
+            <div class="scale"><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 30.0 23 21"/></svg>0<input type="radio" name="Pain today" value="0/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 28.3 23 21"/></svg>1<input type="radio" name="Pain today" value="1/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 26.6 23 21"/></svg>2<input type="radio" name="Pain today" value="2/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 24.9 23 21"/></svg>3<input type="radio" name="Pain today" value="3/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 23.2 23 21"/></svg>4<input type="radio" name="Pain today" value="4/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 21.5 23 21"/></svg>5<input type="radio" name="Pain today" value="5/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 19.8 23 21"/></svg>6<input type="radio" name="Pain today" value="6/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 18.1 23 21"/></svg>7<input type="radio" name="Pain today" value="7/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 16.4 23 21"/></svg>8<input type="radio" name="Pain today" value="8/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 14.700000000000001 23 21"/></svg>9<input type="radio" name="Pain today" value="9/10"></label><label><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10 12v1M22 12v1M9 21Q16 13.0 23 21"/></svg>10<input type="radio" name="Pain today" value="10/10"></label></div>
+            <button id="unrate" type="button">Clear pain rating</button>
+            <h3>Where does it hurt?</h3>
+            <p>Tap the figure or check as many areas as you need. Left and right refer to your own body.</p>
+            <div class="map"><svg viewBox="0 0 320 375" aria-hidden="true">
+            <g fill="#e8eeee"><ellipse cx="240" cy="31" rx="17" ry="21"/>
+            <path style="fill:#e8eeee;stroke:none;pointer-events:none" d="M231 51H249V63L276 71L311 201L298 207L267 124L271 184L264 346H249L240 193L231 346H216L208 184L213 124L182 207L169 201L204 71L231 63Z"/>
+            <path style="fill:#e8eeee;stroke:none;pointer-events:none" d="M210 170H270V184H210Z"/></g>
+            <path data-area="Head" d="M80 10a17 21 0 1 0 .01 0Z" transform=""/><path data-area="Neck" d="M72 51H88L91 63H69Z" transform=""/><path data-area="Shoulders" d="M69 63H91L113 70L120 89H40L47 70Z" transform=""/><path data-area="Chest" d="M53 89H107L102 124H58Z" transform=""/><path data-area="Abdomen" d="M58 124H102L105 157H55Z" transform=""/><path data-area="Hips" d="M55 157H105L111 184H49Z" transform=""/><path data-area="Right arm" d="M40 90H52L46 137L28 182L15 176L30 128Z" transform=""/><path data-area="Right hand" d="M15 177L28 183L23 205L14 211L7 203Z" transform=""/><path data-area="Right thigh" d="M49 185H79L75 246H53Z" transform=""/><path data-area="Right knee" d="M53 247H75V269H53Z" transform=""/><path data-area="Right shin" d="M53 270H75L71 328H58Z" transform=""/><path data-area="Right foot" d="M58 329H71L72 347H45V340Z" transform=""/><path data-area="Left arm" d="M40 90H52L46 137L28 182L15 176L30 128Z" transform="translate(160 0) scale(-1 1)"/><path data-area="Left hand" d="M15 177L28 183L23 205L14 211L7 203Z" transform="translate(160 0) scale(-1 1)"/><path data-area="Left thigh" d="M49 185H79L75 246H53Z" transform="translate(160 0) scale(-1 1)"/><path data-area="Left knee" d="M53 247H75V269H53Z" transform="translate(160 0) scale(-1 1)"/><path data-area="Left shin" d="M53 270H75L71 328H58Z" transform="translate(160 0) scale(-1 1)"/><path data-area="Left foot" d="M58 329H71L72 347H45V340Z" transform="translate(160 0) scale(-1 1)"/><path data-area="Upper back" d="M215 89h50v33h-50Z"/><path data-area="Lower back" d="M215 123h50v33h-50Z"/><text x="80" y="370" text-anchor="middle">Front</text><text x="240" y="370" text-anchor="middle">Back</text></svg>
+            <div id="areas"><label><input type="checkbox" name="Pain locations" value="Head">Head</label><label><input type="checkbox" name="Pain locations" value="Neck">Neck</label><label><input type="checkbox" name="Pain locations" value="Shoulders">Shoulders</label><label><input type="checkbox" name="Pain locations" value="Chest">Chest</label><label><input type="checkbox" name="Pain locations" value="Abdomen">Abdomen</label><label><input type="checkbox" name="Pain locations" value="Hips">Hips</label><label><input type="checkbox" name="Pain locations" value="Right arm">Right arm</label><label><input type="checkbox" name="Pain locations" value="Right hand">Right hand</label><label><input type="checkbox" name="Pain locations" value="Right thigh">Right thigh</label><label><input type="checkbox" name="Pain locations" value="Right knee">Right knee</label><label><input type="checkbox" name="Pain locations" value="Right shin">Right shin</label><label><input type="checkbox" name="Pain locations" value="Right foot">Right foot</label><label><input type="checkbox" name="Pain locations" value="Left arm">Left arm</label><label><input type="checkbox" name="Pain locations" value="Left hand">Left hand</label><label><input type="checkbox" name="Pain locations" value="Left thigh">Left thigh</label><label><input type="checkbox" name="Pain locations" value="Left knee">Left knee</label><label><input type="checkbox" name="Pain locations" value="Left shin">Left shin</label><label><input type="checkbox" name="Pain locations" value="Left foot">Left foot</label><label><input type="checkbox" name="Pain locations" value="Upper back">Upper back</label><label><input type="checkbox" name="Pain locations" value="Lower back">Lower back</label></div></div>
+            <div class="grid"><label>Other areas or pain description<input name="Pain description" placeholder="Left ankle, sharp when standing"></label>
+            <label>When did it start?<input name="Pain onset" placeholder="About two weeks ago"></label>
+            <label>What makes it worse?<input name="Pain triggers"></label><label>Pain interrupts sleep<select name="Pain interrupts sleep"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Sometimes</option></select></label></div>
+          </fieldset>
+          <fieldset><legend>3 · Everyday activities</legend><p>Rate any activities you want to discuss.</p><div class="grid"><label>Walking<select name="Walking"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Climbing stairs<select name="Climbing stairs"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Getting dressed<select name="Getting dressed"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Showering<select name="Showering"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Cooking<select name="Cooking"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Driving<select name="Driving"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Sleeping<select name="Sleeping"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Working<select name="Working"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Getting out of bed<select name="Getting out of bed"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label><label>Using my hands<select name="Using my hands"><option value="">Choose…</option><option>Easy</option><option>Slightly difficult</option><option>Very difficult</option><option>Unable to do</option><option>Not applicable</option></select></label></div></fieldset>
+          <fieldset><legend>4 · Home &amp; safety</legend><div class="grid"><label>Falls in the past year<select name="Falls in the past year"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>Worried about falling<select name="Worried about falling"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>Dizziness<select name="Dizziness"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>I feel safe moving at home<select name="I feel safe moving at home"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>I live alone<select name="I live alone"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>Stairs at home<select name="Stairs at home"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>Help available at home<select name="Help available at home"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>Grab bars or shower chair<select name="Grab bars or shower chair"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>Wheelchair-accessible bathroom<select name="Wheelchair-accessible bathroom"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>Transport to visits<select name="Transport to visits"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label><label>Interpreter needed<select name="Interpreter needed"><option value="">Choose…</option><option>Yes</option><option>No</option><option>Unsure</option></select></label>
+          <label>Details about falls or barriers<textarea name="Home and fall details" placeholder="How often, where, or what happened?"></textarea></label></div></fieldset>
+          <h3>5 · Support &amp; pain relief</h3>
           <div id="fields">
-            <label>My therapy goals<textarea name="My therapy goal" placeholder="What would you like to do more easily?"></textarea></label>
-            <label>Pain today<select name="Pain today"><option value="">Choose a level</option><option>0 – No pain</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10 – Worst imaginable</option></select></label>
             <label>Preferred language<input name="Preferred language" placeholder="Language or dialect"></label>
             <label>Assistance I need<textarea name="Assistance needed" placeholder="Help with stairs, dressing or transfers"></textarea></label>
             <label>Mobility aids I use<textarea name="Mobility aids" placeholder="Walker, cane, crutches or wheelchair"></textarea></label>
@@ -122,6 +168,9 @@
     <p id="message" role="status">Loading your record…</p>
     <footer id="sharing" hidden>
       <div>
+        <h2>My therapist summary</h2>
+        <p>Patient-reported answers for discussion. This preview is private until you share it.</p>
+        <div id="priorities"></div><dl id="review"></dl>
         <h2>Share with my therapist</h2>
         <p>Choose which answers to include. Your encrypted copy also includes the name below and the creation date. Your chart stays private.</p>
         <label>Name or initials to share<input id="alias" maxlength="65" autocomplete="off"></label>
@@ -152,7 +201,7 @@
         <button type="submit">Open summary</button>
       </form>
       <p id="notice" role="status"></p>
-      <dl id="summary"></dl>
+      <div id="sharedReview"></div><dl id="summary"></dl>
       <a href="./">Close summary</a>
     </section>
   </main>
@@ -397,17 +446,51 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       document.querySelector("#output details").open = false;
     }
 
+    // Highlight explicit answers worth discussing. The recipient sees only selected answers.
+    function reviewPoints(data, target) {
+      const points = [];
+      for (const name of ["Falls in the past year","Worried about falling","Dizziness","Interpreter needed","Pain interrupts sleep"]) {
+        if (["Yes","Sometimes"].includes(data[name])) points.push(name + " — " + data[name]);
+      }
+      for (const name of ["I feel safe moving at home","Help available at home","Transport to visits"]) {
+        if (data[name] === "No") points.push(name + " — No");
+      }
+      for (const [name,answer] of Object.entries(data)) {
+        if (answer === "Unable to do" || answer === "Very difficult") points.push(name + " — " + answer);
+      }
+      target.replaceChildren();
+      target.hidden = !points.length;
+      if (!points.length) return;
+      target.className = "flag";
+      const title = document.createElement("b");
+      title.textContent = "For therapist review";
+      const list = document.createElement("ul");
+      for (const point of points) {
+        const line = document.createElement("li");
+        line.textContent = point;
+        list.append(line);
+      }
+      target.append(title,list);
+    }
+
     // Offer the current patient's saved answers for review without sending anything.
     function prepareShare(saved) {
       el("sharing").hidden = false;
       el("alias").value = el("patient-name").textContent === missing ? "" : el("patient-name").textContent.slice(0,65);
       el("alias").oninput = resetShare;
       // Show the exact saved answers for review. Only the therapy goal starts selected.
+      reviewPoints(saved,el("priorities"));
+      el("review").replaceChildren();
       const choices = el("choices");
       choices.replaceChildren(choices.querySelector("legend"));
       for (const [field, value] of Object.entries(saved)) {
         if (!value) continue;
         const label = document.createElement("label");
+        const term = document.createElement("dt");
+        term.textContent = field;
+        const answer = document.createElement("dd");
+        answer.textContent = value;
+        el("review").append(term,answer);
         const box = document.createElement("input");
         box.type = "checkbox";
         box.value = field;
@@ -489,6 +572,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const key = await crypto.subtle.importKey("raw",decode(el("pass").value.trim()),"AES-GCM",false,["decrypt"]);
         const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:decode(nonce)},key,decode(body));
         const data = JSON.parse(new TextDecoder().decode(plain));
+        reviewPoints(data,el("sharedReview"));
         for (const [field,value] of Object.entries(data)) {
           const dt = document.createElement("dt");
           const dd = document.createElement("dd");
@@ -517,12 +601,34 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       for (const field of form.elements) {
         if (!field.name) continue;
         if (field.tagName !== "SELECT") field.maxLength = 250;
-        field.value = saved[field.name] || "";
+        if (field.type === "checkbox" || field.type === "radio") {
+          field.checked = (saved[field.name] || "").split(", ").includes(field.value);
+        } else field.value = saved[field.name] || "";
       }
+      // Keep the body map in sync with the keyboard-accessible pain location checkboxes.
+      function paintMap() {
+        for (const path of form.querySelectorAll("[data-area]")) {
+          const box = form.querySelector('input[value="' + path.dataset.area + '"]');
+          path.classList.toggle("active",box.checked);
+        }
+      }
+      paintMap();
+      // Tapping a region toggles the corresponding named checkbox.
+      for (const path of form.querySelectorAll("[data-area]")) {
+        path.onclick = function toggleArea() {
+          form.querySelector('input[value="' + path.dataset.area + '"]').click();
+        };
+      }
+      // Clear only the pain number so patients can skip this question.
+      el("unrate").onclick = function clearRating() {
+        for (const radio of form.querySelectorAll("input[type=radio]")) radio.checked = false;
+        form.dispatchEvent(new Event("input"));
+      };
       if (Object.keys(saved).length) prepareShare(saved);
 
       // Hide the previous sharing choices until the edited answers have been reviewed.
       form.oninput = function markChanges() {
+        paintMap();
         resetShare();
         el("sharing").hidden = true;
         el("feedback").textContent = "Unsaved changes";
@@ -533,7 +639,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         event.preventDefault();
         const answers = {};
         for (const [name,value] of new FormData(form)) {
-          if (value.trim()) answers[name] = value.trim();
+          if (value.trim()) answers[name] = answers[name] ? answers[name] + ", " + value.trim() : value.trim();
         }
         try {
           sessionStorage.setItem(key,JSON.stringify(answers));
